@@ -1,0 +1,10 @@
+// Rebuilt from memory of the lab's detection logic. Not the original rule; not yet run on a live workspace.
+// MITRE ATT&CK: T1136 Create Account, T1098 Account Manipulation
+// 4720 = user created. 4728, 4732, 4756 = member added to a security group.
+SecurityEvent
+| where TimeGenerated > ago(1h)
+| where EventID == 4720
+    or (EventID in (4728, 4732, 4756)
+        and TargetUserName in~ ("Administrators", "Domain Admins", "Enterprise Admins"))
+| extend Action = iff(EventID == 4720, "User account created", "Member added to admin group")
+| project TimeGenerated, Computer, Action, Target = TargetUserName, MemberName, MemberSid, ChangedBy = SubjectUserName

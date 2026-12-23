@@ -1,0 +1,14 @@
+// Rebuilt from memory of the lab's detection logic. Not the original rule; not yet run on a live workspace.
+// MITRE ATT&CK: T1110 Brute Force
+// Many failed Windows logons from one address in a short window.
+SecurityEvent
+| where TimeGenerated > ago(1h)
+| where EventID == 4625
+| where isnotempty(IpAddress) and IpAddress !in ("-", "127.0.0.1", "::1")
+| summarize
+    FailedLogons = count(),
+    TargetAccounts = make_set(TargetUserName, 20),
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+    by IpAddress, Computer, bin(TimeGenerated, 10m)
+| where FailedLogons >= 10

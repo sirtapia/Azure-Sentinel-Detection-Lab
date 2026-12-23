@@ -1,0 +1,15 @@
+// Rebuilt from memory of the lab's detection logic. Not the original rule; not yet run on a live workspace.
+// MITRE ATT&CK: T1110 Brute Force
+// Many failed SSH passwords from one address in a short window.
+Syslog
+| where TimeGenerated > ago(1h)
+| where Facility in ("auth", "authpriv")
+| where SyslogMessage has "Failed password"
+| extend SourceIP = extract(@"from (\S+) port", 1, SyslogMessage)
+| where isnotempty(SourceIP)
+| summarize
+    FailedLogons = count(),
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+    by SourceIP, Computer, bin(TimeGenerated, 10m)
+| where FailedLogons >= 10

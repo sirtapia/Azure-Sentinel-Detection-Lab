@@ -1,0 +1,11 @@
+// Rebuilt from memory of the lab's detection logic. Not the original rule; not yet run on a live workspace.
+// MITRE ATT&CK: T1059.001 PowerShell
+// Encoded commands or common download-and-run patterns.
+// Needs event 4688 with command-line logging turned on.
+SecurityEvent
+| where TimeGenerated > ago(1h)
+| where EventID == 4688
+| where NewProcessName endswith @"\powershell.exe" or NewProcessName endswith @"\pwsh.exe"
+| where CommandLine matches regex @"(?i)\s-e(c|n[a-z]*)?\s+[a-z0-9+/=]{20,}"
+    or CommandLine has_any ("FromBase64String", "DownloadString", "DownloadFile", "IEX", "Invoke-Expression")
+| project TimeGenerated, Computer, SubjectUserName, ParentProcessName, CommandLine
